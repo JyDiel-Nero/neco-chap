@@ -1,0 +1,26 @@
+# Cloudflare Pages — en-têtes et règles de cache
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  X-Frame-Options: SAMEORIGIN
+
+# Scripts et styles : toujours vérifiés (une nouvelle version est vue tout de suite)
+/assets/*.js
+  Cache-Control: no-cache
+/assets/*.css
+  Cache-Control: no-cache
+
+# Polices et images du site : cache long
+/assets/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/img/*
+  Cache-Control: public, max-age=604800
+
+/admin/*
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+
+/version.json
+  Cache-Control: no-cache, no-store, must-revalidate
