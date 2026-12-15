@@ -4,6 +4,8 @@
 import { ICONS } from './icons.js';
 import { markSVG } from './brand.js';
 import { DEFAULTS } from './defaults.js';
+import { openDoc, docFiche, docLivret, docAction, docService } from './pdf.js';
+import { initDevis, renderDevis, newDevis, onInput as dvInput, onChange as dvChange, onClick as dvClick } from './admin-devis.js';
 import { esc, withDefaults, clone, slugify, manques, md, fmtDate, waNumber, telLink, visibleServices, publishedFiches, publishedActions } from './common.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -101,6 +103,7 @@ const SECTIONS = [
   ['pages', 'Pages légales', 'file-text'],
   ['seo', 'Référencement', 'search'],
   ['demandes', 'Demandes reçues', 'inbox'],
+  ['devis', 'Devis', 'receipt'],
   ['sauvegarde', 'Sauvegarde', 'download']
 ];
 
@@ -186,6 +189,7 @@ function listField(f, path, arr){
     return `<details class="item"${open.has(p) ? ' open' : ''} data-open="${p}"><summary><span class="it">${f.icon && it[f.icon] ? ic(it[f.icon]) : ''}${esc(title)}${badge}</span><span class="tools">
       <button type="button" data-act="up" data-p="${path}" data-i="${i}" title="Monter"${i === 0 ? ' disabled' : ''}>${ic('arrow-up')}</button>
       <button type="button" data-act="down" data-p="${path}" data-i="${i}" title="Descendre"${i === arr.length - 1 ? ' disabled' : ''}>${ic('arrow-down')}</button>
+      ${f.pdf ? `<button type="button" data-act="pdf" data-kind="${f.pdf}" data-p="${path}" data-i="${i}" title="Télécharger en PDF">${ic('file-down')}</button>` : ''}
       ${f.dup ? `<button type="button" data-act="dup" data-p="${path}" data-i="${i}" title="Dupliquer">${ic('copy')}</button>` : ''}
       <button type="button" data-act="del" data-p="${path}" data-i="${i}" title="Supprimer" class="danger">${ic('trash-2')}</button></span></summary>
       <div class="ibody">${fields(f.fields, p)}</div></details>`;
@@ -239,7 +243,7 @@ const F = {
     { k: 'apropos.formeJuridique', l: 'Forme juridique' }, { k: 'apropos.rccm', l: 'RCCM' }, { k: 'apropos.nif', l: 'NIF' }
   ],
   services: [
-    { k: 'services', t: 'list', add: 'Ajouter un service', icon: 'icone', dup: true, help: "L'ordre ici est l'ordre sur le site.",
+    { k: 'services', t: 'list', add: 'Ajouter un service', icon: 'icone', dup: true, pdf: 'service', help: "L'ordre ici est l'ordre sur le site.",
       badge: s => s.visible === false ? ' <span class="pill">Masqué</span>' : '',
       fields: [
         { k: 'titre', l: 'Titre', req: true }, { k: 'slug', l: 'Adresse de la page', help: 'Lettres, chiffres et tirets. Laissez vide pour la créer depuis le titre.' },
@@ -252,7 +256,7 @@ const F = {
       ], blank: () => ({ slug: '', icone: 'sparkles', visible: true, titre: 'Nouveau service', resume: '', pour: '', tarif: 'Sur devis', image: '', inclus: [], description: '' }) }
   ],
   fiches: [
-    { k: 'fiches', t: 'list', add: 'Ajouter une fiche', icon: 'icone', dup: true, help: 'Les fiches non publiées restent visibles ici uniquement. Citez toujours vos sources pour les chiffres.',
+    { k: 'fiches', t: 'list', add: 'Ajouter une fiche', icon: 'icone', dup: true, pdf: 'fiche', help: 'Les fiches non publiées restent visibles ici uniquement. Citez toujours vos sources pour les chiffres.',
       badge: f => f.publie ? '' : ' <span class="pill">Brouillon</span>',
       fields: [
         { k: 'titre', l: 'Titre', req: true }, { k: 'slug', l: 'Adresse de la page', help: 'Laissez vide pour la créer depuis le titre.' },
@@ -266,7 +270,7 @@ const F = {
       ], blank: () => ({ slug: '', publie: false, date: new Date().toISOString().slice(0, 10), icone: 'leaf', theme: '', titre: 'Nouvelle fiche', resume: '', geste: '', image: '', corps: '', sources: [] }) }
   ],
   actions: [
-    { k: 'actions', t: 'list', add: 'Ajouter une action', help: 'Campagnes, interventions, chantiers. Les plus récentes s\'affichent en premier.',
+    { k: 'actions', t: 'list', add: 'Ajouter une action', pdf: 'action', help: 'Campagnes, interventions, chantiers. Les plus récentes s\'affichent en premier.',
       badge: a => a.publie ? '' : ' <span class="pill">Brouillon</span>',
       fields: [
         { k: 'titre', l: 'Titre', req: true }, { k: 'slug', l: 'Adresse de la page', help: 'Laissez vide pour la créer depuis le titre.' },
@@ -302,9 +306,10 @@ function render(){
   const s = section;
   if (s === 'dash') c.innerHTML = renderDash();
   else if (s === 'demandes') c.innerHTML = renderDemandes();
+  else if (s === 'devis') c.innerHTML = renderDevis();
   else if (s === 'sauvegarde') c.innerHTML = renderBackup();
   else {
-    const T = { identite: ['Identité', 'Nom, slogan, logo et image de partage.'], contact: ['Coordonnées', 'Les champs vides sont simplement masqués sur le site.'], accueil: ["Page d'accueil", ''], apropos: ['Qui sommes-nous', ''], services: ['Services', 'Six services repris de la plaquette. Ajoutez des photos réelles dès que possible.'], fiches: ['Fiches « Comprendre la pollution »', ''], actions: ['Nos actions', ''], pages: ['Pages légales', ''], seo: ['Référencement', 'Comment le site apparaît dans Google.'] }[s];
+    const T = { identite: ['Identité', 'Nom, slogan, logo et image de partage.'], contact: ['Coordonnées', 'Les champs vides sont simplement masqués sur le site.'], accueil: ["Page d'accueil", ''], apropos: ['Qui sommes-nous', ''], services: ['Services', 'Six services repris de la plaquette. Ajoutez des photos réelles dès que possible.'], fiches: ['Fiches « Comprendre la pollution »', `Chaque fiche se télécharge en PDF (bouton ${ic('file-down')}), prête à imprimer et à distribuer. <button class="b small" data-act="livret" style="margin-left:6px">${ic('book-open')} Livret PDF de toutes les fiches publiées</button>`], actions: ['Nos actions', ''], pages: ['Pages légales', ''], seo: ['Référencement', 'Comment le site apparaît dans Google.'] }[s];
     c.innerHTML = head(T[0], T[1]) + `<section class="card">${fields(F[s])}</section>`;
   }
   if (s === 'demandes' && demandes === null) loadDemandes();
@@ -363,7 +368,7 @@ function renderDemandes(){
         ${d.email ? `<div><dt>E-mail</dt><dd><a href="mailto:${esc(d.email)}">${esc(d.email)}</a></dd></div>` : ''}${d.lieu ? `<div><dt>Lieu</dt><dd>${esc(d.lieu)}</dd></div>` : ''}${d.date_souhaitee ? `<div><dt>Date souhaitée</dt><dd>${esc(fmtDate(d.date_souhaitee))}</dd></div>` : ''}</dl>
         <p class="dmsg">${esc(d.message)}</p>
         <div class="fld full"><label>Note interne</label><textarea rows="2" data-act="note" data-id="${esc(d.id)}" placeholder="Ex. rappelé le …, devis envoyé">${esc(d.note)}</textarea></div>
-        <button class="lnk danger" data-act="deldem" data-id="${esc(d.id)}">${ic('trash-2')} Supprimer</button></article>`;
+        <div class="row"><button class="b small" data-act="dem2devis" data-id="${esc(d.id)}">${ic('receipt')} Créer un devis</button><button class="lnk danger" data-act="deldem" data-id="${esc(d.id)}">${ic('trash-2')} Supprimer</button></div></article>`;
     }).join('') : `<section class="card"><p class="muted">Aucune demande${filtre !== 'tous' ? ' dans cette catégorie' : ' pour le moment'}.</p></section>`}`;
 }
 function csv(){
@@ -476,7 +481,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]');
   if (!b || b.tagName === 'SELECT' || b.tagName === 'TEXTAREA') return;
   const act = b.dataset.act, p = b.dataset.p, i = +b.dataset.i;
-  if (['up', 'down', 'del', 'dup', 'add'].includes(act)){ e.preventDefault(); e.stopPropagation(); }
+  if (['up', 'down', 'del', 'dup', 'add', 'pdf'].includes(act)){ e.preventDefault(); e.stopPropagation(); }
   const arr = p ? getPath(draft, p) : null;
   switch (act){
     case 'add': {
@@ -494,6 +499,18 @@ document.addEventListener('click', async e => {
       const id = 'pv_f_' + p.replace(/\./g, '_'), el = document.getElementById(id);
       if (el){ el.hidden = !el.hidden; el.innerHTML = md(getPath(draft, p)); b.textContent = el.hidden ? 'Prévisualiser' : 'Masquer l\'aperçu'; }
       return; }
+    case 'pdf': {
+      const it = arr[i], k = b.dataset.kind;
+      if (!it.slug) autoSlug(`${p}.${i}.titre`);
+      const html = k === 'fiche' ? docFiche(draft, it) : k === 'action' ? docAction(draft, it) : docService(draft, it);
+      if (!openDoc(html)) toast("Le navigateur a bloqué l'ouverture du PDF : autorisez les fenêtres pour ce site.", 'err');
+      return; }
+    case 'livret': {
+      const fi = publishedFiches(draft);
+      if (!fi.length) return toast('Aucune fiche publiée.', 'err');
+      if (!openDoc(docLivret(draft, fi))) toast("Le navigateur a bloqué l'ouverture du PDF : autorisez les fenêtres pour ce site.", 'err');
+      return; }
+    case 'dem2devis': { const d = (demandes || []).find(x => x.id === b.dataset.id); if (d) newDevis(d); return; }
     case 'filtre': filtre = b.dataset.v; render(); return;
     case 'reload': demandes = null; render(); loadDemandes(); return;
     case 'csv': csv(); return;
@@ -520,5 +537,11 @@ async function patchDemande(id, body){
   } catch (e){ if (e.message !== '401') toast("Échec de l'enregistrement", 'err'); }
 }
 addEventListener('beforeunload', () => { if (draft) try { localStorage.setItem(KEY_DRAFT, JSON.stringify(draft)); } catch (e) {} });
+
+initDevis({ $, $$, ic, api, toast, confirmBox: m => window.confirm(m), isDemo: () => demo, getDraft: () => draft, upload,
+  openWin: () => window.open('', '_blank'), writeWin: (w, html) => { w.document.open(); w.document.write(html); w.document.close(); }, rerender: () => render() });
+document.addEventListener('input', e => { if (section === 'devis') dvInput(e); });
+document.addEventListener('change', e => { if (section === 'devis') dvChange(e); });
+document.addEventListener('click', e => { if (section === 'devis') dvClick(e); });
 
 (token || demo) ? start() : showLogin();

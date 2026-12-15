@@ -3,7 +3,8 @@
 Site vitrine et d'information de NECO CHAP TOGO (pressing, nettoyage, entretien, sensibilisation à l'hygiène et à l'environnement), avec une **administration dédiée** à l'adresse `/admin`.
 
 - **Site public** : accueil, 6 services (une page chacun), « Comprendre la pollution » (7 fiches sourcées), Qui sommes-nous, Nos actions, Contact et devis, mentions légales, confidentialité.
-- **Administration** (`/admin`) : textes, coordonnées, logo, photos, services, fiches, actions, pages légales, référencement, **demandes de devis reçues** (suivi, notes, export CSV), sauvegarde. Bouton **Aperçu** avant de publier, bouton **Publier** pour mettre en ligne.
+- **Administration** (`/admin`) : textes, coordonnées, logo, photos, services, fiches, actions, pages légales, référencement, **demandes de devis reçues** (suivi, notes, export CSV), **devis** (éditeur et PDF), sauvegarde. Bouton **Aperçu** avant de publier, bouton **Publier** pour mettre en ligne.
+- **PDF** aux couleurs du site : chaque fiche, action ou service, le livret de toutes les fiches, et les devis.
 - **Rapide sur téléphone** : aucune bibliothèque lourde, polices hébergées sur le site, page d'accueil légère.
 - **Partage soigné** : chaque page a son titre, sa description et son aperçu WhatsApp/Facebook, préparés côté serveur. Plan du site (`/sitemap.xml`) et données Google « entreprise locale » générés automatiquement.
 
@@ -16,10 +17,10 @@ Dépôt GitHub                     Cloudflare Pages
 ├── functions/            ─────► API et préparation des pages
 │   ├── [[path]].js              toutes les pages : titre, aperçu de partage, contenu intégré
 │   ├── sitemap.xml.js, robots.txt.js
-│   └── api/ login, content, media, demande, demandes
+│   └── api/ login, content, media, demande, demandes, devis, reglages
 ├── data/content.json     ◄───── contenu publié par l'administration (1 commit par publication)
 ├── media/                ◄───── images envoyées depuis l'administration
-└── schema.sql                   table D1 des demandes de devis
+└── schema.sql                   tables D1 : demandes, devis, réglages
 ```
 
 Le contenu de départ est dans `assets/defaults.js`. Dès la première publication, `data/content.json` prend le relais.
@@ -66,7 +67,12 @@ Puis **Deployments → Retry deployment** pour prendre en compte la base et les 
 2. Modifiez une rubrique : le brouillon est gardé automatiquement sur l'appareil.
 3. **Aperçu** : voir le site avec les modifications, avant tout le monde.
 4. **Publier** : le site est à jour pour tous en quelques secondes. Chaque publication est un commit GitHub (historique et retour en arrière possibles).
-5. **Demandes reçues** : chaque demande du formulaire arrive ici, avec téléphone, lien WhatsApp, statut (nouvelle, en cours, traitée), note interne et export CSV.
+5. **Demandes reçues** : chaque demande du formulaire arrive ici, avec téléphone, lien WhatsApp, statut (nouvelle, en cours, traitée), note interne et export CSV. Le bouton **Créer un devis** ouvre un devis pré-rempli pour ce client.
+6. **Devis** : remplissez le client, les prestations et leurs coûts ; les totaux, la remise, la TVA (facultative), l'acompte et le montant en lettres se calculent seuls. **Enregistrer** attribue le numéro (DEV-2026-001…). **PDF** ouvre le devis mis en page. L'onglet **Paramètres des devis** règle l'identité de l'entreprise, les textes par défaut et le catalogue de prestations avec leurs prix. Ces données restent privées (base D1), jamais publiées sur le site.
+7. **PDF des publications** : bouton PDF sur chaque fiche, action et service, et « Livret PDF » dans la rubrique Fiches pollution.
+
+### Obtenir le PDF
+Le document s'ouvre dans un nouvel onglet puis la fenêtre d'impression apparaît : choisissez **« Enregistrer au format PDF »** comme imprimante (sur Android : Imprimer → Enregistrer au format PDF ; sur iPhone : Partager → Imprimer, puis Partager le PDF). Si rien ne s'ouvre, autorisez les fenêtres pop-up pour le site.
 
 Sans les variables Cloudflare (ou en ouvrant le site ailleurs), l'administration propose un **mode démonstration** : on peut tout essayer et prévisualiser, rien n'est publié.
 
@@ -80,4 +86,4 @@ Aucune coordonnée, aucun chiffre ni témoignage n'a été inventé. Les champs 
 Numéro `AAAA-MM-JJ-N` dans `version.json` et dans la balise `<meta name="site-version">` de `index.html`. Suivre les changements dans `CHANGELOG.md`.
 
 ## Crédits
-Police Plus Jakarta Sans (SIL Open Font License, `assets/fonts/LICENSE-OFL.txt`). Icônes Lucide (ISC) et Simple Icons (CC0).
+Police Plus Jakarta Sans (SIL Open Font License, `assets/fonts/LICENSE-OFL.txt`). Icônes Lucide (ISC) et Simple Icons (CC0). QR codes : qrcode-generator de Kazuhiko Arase (MIT).
